@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default Deny Catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isEmailVerified() { return request.auth.token.email_verified == true; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function existingData() { return resource.data; }
+    function incomingData() { return request.resource.data; }
+    
+    function getUserRole(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.role;
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             getUserRole(request.auth.uid) == "admin";
+    }
+
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+
+    // --- Validation Helpers ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['userId', 'email', 'role', 'createdAt']) &&
+             data.keys().size() == 4 &&
+             data.userId == request.auth.uid &&
+             data.email is string && data.email.size() <= 256 &&
+             data.role in ['admin', 'user'] &&
+             data.createdAt == request.time;
+    }
+
+  function isValidTopic(data) {
+    return data.keys().hasAll(['title', 'description', 'category']) &&
+           data.title is string && data.title.size() <= 300 &&
+           data.description is string && data.description.size() <= 5000;
+  }
+
+    // --- Collections ---
+
+    // Users collection
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidUser(incomingData()) && 
+                    (incomingData().role == "user" || 
+                     (incomingData().role == "admin" && incomingData().email == "rajkumar.rangala.dev@gmail.com"));
+      allow update: if isSignedIn() && isOwner(userId) &&
+                    isValidUser(incomingData()) &&
+                    incomingData().role == existingData().role && // Cannot change own role
+                    incomingData().diff(existingData()).affectedKeys().hasOnly(['email', 'createdAt']); // Limited updates
+      allow update: if isAdmin();
+    }
+
+    // Stats collection (sub-collection or nested)
+    match /users/{userId}/stats/{statId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    // Topics collection
+    match /topics/{topicId} {
+      allow read: if true; // Publicly readable for students
+      allow create, update, delete: if isAdmin() && isValidTopic(incomingData());
+    }
+  }
+}

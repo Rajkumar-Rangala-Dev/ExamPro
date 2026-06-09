@@ -1,0 +1,6 @@
+{
+  "name": "GroupExam Pro",
+  "description": "A comprehensive AI-powered platform for Group 1, 2, and 3 aspirants with curated content, documentaries, and dynamic mock tests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

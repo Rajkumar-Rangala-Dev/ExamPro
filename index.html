@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Google AI Studio App</title>
+    <script>
+      (function() {
+        // Redefine window.fetch to be writable and configurable so that
+        // extensions (like MetaMask) or other libraries can safely override/wrap it
+        try {
+          const originalFetch = window.fetch;
+          
+          // Attempt to redefine fetch as a writable and configurable property
+          try {
+            Object.defineProperty(window, 'fetch', {
+              value: originalFetch,
+              writable: true,
+              configurable: true,
+              enumerable: true
+            });
+          } catch (e) {
+            // Fallback to getter/setter pattern if direct definition fails
+            let activeFetch = originalFetch;
+            Object.defineProperty(window, 'fetch', {
+              get: function() {
+                return activeFetch;
+              },
+              set: function(val) {
+                activeFetch = val;
+              },
+              configurable: true,
+              enumerable: true
+            });
+          }
+        } catch (err) {
+          console.warn("Unable to patch window.fetch property", err);
+        }
+
+        // Handle MetaMask and other wallet extensions injection safely
+        try {
+          if (!window.hasOwnProperty('ethereum')) {
+            let ethInstance = window.ethereum;
+            Object.defineProperty(window, 'ethereum', {
+              get: function() {
+                return ethInstance;
+              },
+              set: function(val) {
+                ethInstance = val;
+              },
+              configurable: true,
+              enumerable: true
+            });
+          }
+        } catch (err) {
+          console.warn("Unable to patch window.ethereum property", err);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Stores user profile and role information.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The unique ID of the user." },
+        "email": { "type": "string", "description": "User email address." },
+        "role": { "type": "string", "enum": ["admin", "user"], "description": "User role (admin or user)." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "role"]
+    },
+    "Topic": {
+      "title": "Topic",
+      "description": "Educational topics for group exams.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "hasDocumentary": { "type": "boolean" },
+        "hasInfographic": { "type": "boolean" },
+        "hasMindMap": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category"]
+    },
+    "Stats": {
+      "title": "UserStats",
+      "description": "Progress tracking for users.",
+      "type": "object",
+      "properties": {
+        "lessonsCompleted": { "type": "number" },
+        "avgScore": { "type": "number" },
+        "streak": { "type": "number" },
+        "practiceTests": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile collection."
+    },
+    "/topics/{topicId}": {
+      "schema": "Topic",
+      "description": "Curation of topics by admin."
+    },
+    "/users/{userId}/stats/main": {
+      "schema": "Stats",
+      "description": "User specific learning statistics."
+    }
+  }
+}
